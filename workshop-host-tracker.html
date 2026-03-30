@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Weapons — Workshop Host Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0f0e;--surface:#141716;--card:#1a1d1b;--border:#2a2e2c;--accent:#b8f55a;--accent2:#5af5c8;--danger:#f55a5a;--muted:#6b7570;--text:#e8ede9}
+body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px}
+.header{padding:18px 18px 0;border-bottom:1px solid var(--border);margin-bottom:14px}
+.header h1{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;color:var(--accent);letter-spacing:-0.5px}
+.header p{color:var(--muted);font-size:11px;margin-top:2px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 18px 14px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:9px 10px;text-align:center}
+.stat-n{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;line-height:1}
+.stat-l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+.controls{display:flex;gap:6px;padding:0 18px 10px;flex-wrap:wrap;align-items:center}
+.search{flex:1;min-width:130px;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:7px 11px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none}
+.search:focus{border-color:var(--accent)}
+.fb{padding:6px 11px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.fb.on{border-color:var(--accent);color:var(--accent)}
+.ab{padding:7px 14px;background:var(--accent);border:none;border-radius:6px;color:#0d0f0e;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer}
+.list{display:flex;flex-direction:column;gap:7px;padding:0 18px 24px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:13px;transition:border-color .15s}
+.card:hover{border-color:var(--muted)}
+.card.open{border-color:var(--accent)}
+.card-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer}
+.card-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700}
+.card-sub{color:var(--muted);font-size:11px;margin-top:2px}
+.card-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:center}
+.badge{font-size:10px;padding:2px 7px;border-radius:3px;font-weight:500;border:1px solid}
+.s-req{background:#102030;color:#5af5c8;border-color:#105040}
+.s-con{background:#102010;color:#7af57a;border-color:#205020}
+.s-live{background:#1a2f10;color:#b8f55a;border-color:#3a5020}
+.s-dec{background:#201010;color:#f55a5a;border-color:#502020}
+.s-exp{background:#1e1e1e;color:#6b7570;border-color:#2a2e2c}
+.arr{color:var(--muted);font-size:13px;flex-shrink:0;transition:transform .2s}
+.card.open .arr{transform:rotate(180deg)}
+.detail{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:none}
+.card.open .detail{display:block}
+.sec{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:14px 0 8px}
+.sec:first-child{margin-top:0}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.fg.full{grid-template-columns:1fr}
+.fl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.fi{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:7px 10px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none}
+.fi:focus{border-color:var(--accent)}
+select.fi{cursor:pointer}
+textarea.fi{resize:vertical;min-height:56px}
+.act{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.sv{padding:7px 16px;background:var(--accent);border:none;border-radius:5px;color:#0d0f0e;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer}
+.dl{padding:7px 12px;background:none;border:1px solid #502020;border-radius:5px;color:#f55a5a;font-family:'DM Mono',monospace;font-size:11px;cursor:pointer}
+.ok{font-size:11px;color:var(--accent);margin-top:6px;display:none}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;width:100%;max-width:480px;margin:auto}
+.modal h2{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--accent);margin-bottom:16px}
+.modal-act{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.cn{padding:8px 16px;background:none;border:1px solid var(--border);border-radius:5px;color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;cursor:pointer}
+.empty{text-align:center;padding:36px;color:var(--muted);font-size:12px}
+a{color:#5af5c8;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Word Weapons — Workshop Host Tracker</h1>
+  <p>Websites and directories posting your workshop event</p>
+</div>
+<div class="stats" id="stats"></div>
+<div class="controls">
+  <input class="search" type="text" placeholder="Search host, contact, URL..." id="search" oninput="render()">
+  <button class="fb on" onclick="setF('all',this)">All</button>
+  <button class="fb" onclick="setF('Requested',this)">Requested</button>
+  <button class="fb" onclick="setF('Confirmed',this)">Confirmed</button>
+  <button class="fb" onclick="setF('Live',this)">Live</button>
+  <button class="fb" onclick="setF('Declined',this)">Declined</button>
+  <button class="ab" onclick="openModal()">+ Add Host</button>
+</div>
+<div class="list" id="list"></div>
+<div class="modal-bg" id="modal">
+<div class="modal">
+  <h2>+ Add Workshop Host</h2>
+  <div class="fg">
+    <div><div class="fl">Host Name *</div><input class="fi" id="m-name" placeholder="e.g. SCRID Events Page"></div>
+    <div><div class="fl">Contact Name</div><input class="fi" id="m-contact" placeholder="e.g. Jane Smith"></div>
+  </div>
+  <div class="fg full"><div class="fl">Website URL</div><input class="fi" id="m-url" placeholder="https://"></div>
+  <div class="fg full"><div class="fl">Listing URL (once live)</div><input class="fi" id="m-listing" placeholder="https:// fill in when posted"></div>
+  <div class="fg">
+    <div><div class="fl">Status</div>
+      <select class="fi" id="m-status">
+        <option>Requested</option><option>Confirmed</option>
+        <option>Live</option><option>Declined</option><option>Expired</option>
+      </select>
+    </div>
+    <div><div class="fl">Date Submitted</div><input class="fi" type="date" id="m-submitted"></div>
+    <div><div class="fl">Date Posted Live</div><input class="fi" type="date" id="m-posted"></div>
+    <div><div class="fl">Expiry Date</div><input class="fi" type="date" id="m-expires"></div>
+  </div>
+  <div class="fg full"><div class="fl">Notes</div><textarea class="fi" id="m-notes" rows="2" placeholder="Cost, login info, context..."></textarea></div>
+  <div class="modal-act">
+    <button class="cn" onclick="closeModal()">Cancel</button>
+    <button class="ab" onclick="addHost()">Add Host</button>
+  </div>
+</div>
+</div>
+<script>
+const KEY='ww_hosts_v1';
+const SC={Requested:'s-req',Confirmed:'s-con',Live:'s-live',Declined:'s-dec',Expired:'s-exp'};
+const STATUSES=['Requested','Confirmed','Live','Declined','Expired'];
+let hosts=load(),exp=null,filt='all';
+function load(){try{var r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return[];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(hosts));}catch(e){}}
+function nid(){return hosts.length?Math.max.apply(null,hosts.map(function(h){return h.id;}))+1:1;}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function setF(f,btn){filt=f;document.querySelectorAll('.fb').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');render();}
+function renderStats(){
+  var t=hosts.length,req=hosts.filter(function(h){return h.status==='Requested';}).length,con=hosts.filter(function(h){return h.status==='Confirmed';}).length,live=hosts.filter(function(h){return h.status==='Live';}).length,dec=hosts.filter(function(h){return h.status==='Declined';}).length;
+  document.getElementById('stats').innerHTML='<div class="stat"><div class="stat-n">'+t+'</div><div class="stat-l">Total</div></div><div class="stat"><div class="stat-n" style="color:#5af5c8">'+req+'</div><div class="stat-l">Requested</div></div><div class="stat"><div class="stat-n" style="color:#7af57a">'+con+'</div><div class="stat-l">Confirmed</div></div><div class="stat"><div class="stat-n" style="color:#b8f55a">'+live+'</div><div class="stat-l">Live</div></div><div class="stat"><div class="stat-n" style="color:#f55a5a">'+dec+'</div><div class="stat-l">Declined</div></div>';
+}
+function render(){
+  renderStats();
+  var q=document.getElementById('search').value.toLowerCase();
+  var list=hosts.filter(function(h){var m=!q||[h.name,h.contact,h.url,h.listing,h.notes].some(function(f){return(f||'').toLowerCase().includes(q);});return m&&(filt==='all'||h.status===filt);});
+  var el=document.getElementById('list');
+  if(!list.length){el.innerHTML='<div class="empty">No hosts yet. Tap + Add Host to get started.</div>';return;}
+  el.innerHTML=list.map(function(h){
+    var opts=STATUSES.map(function(s){return '<option'+(h.status===s?' selected':'')+'>'+s+'</option>';}).join('');
+    return '<div class="card'+(exp===h.id?' open':'')+'" id="card-'+h.id+'"><div class="card-hd" onclick="toggle('+h.id+')"><div style="flex:1;min-width:0"><div class="card-name">'+esc(h.name)+'</div>'+(h.contact?'<div class="card-sub">'+esc(h.contact)+'</div>':'')+'<div class="card-meta"><span class="badge '+(SC[h.status]||'s-req')+'">'+h.status+'</span>'+(h.posted?' <span style="font-size:10px;color:#6b7570">Posted '+h.posted+'</span>':'')+(h.expires?' <span style="font-size:10px;color:#6b7570">Expires '+h.expires+'</span>':'')+(h.listing?' <a href="'+esc(h.listing)+'" target="_blank" style="font-size:10px">View listing</a>':'')+'</div></div><span class="arr">&#9662;</span></div><div class="detail"><div class="sec">Host Info</div><div class="fg"><div><div class="fl">Host Name</div><input class="fi" id="e-name-'+h.id+'" value="'+esc(h.name)+'"></div><div><div class="fl">Contact</div><input class="fi" id="e-contact-'+h.id+'" value="'+esc(h.contact)+'"></div></div><div class="fg full"><div class="fl">Website URL</div><input class="fi" id="e-url-'+h.id+'" value="'+esc(h.url)+'"></div><div class="fg full"><div class="fl">Listing URL</div><input class="fi" id="e-listing-'+h.id+'" value="'+esc(h.listing)+'"></div><div class="sec">Status and Dates</div><div class="fg"><div><div class="fl">Status</div><select class="fi" id="e-status-'+h.id+'">'+opts+'</select></div><div><div class="fl">Date Submitted</div><input class="fi" type="date" id="e-submitted-'+h.id+'" value="'+(h.submitted||'')+'"></div><div><div class="fl">Date Posted Live</div><input class="fi" type="date" id="e-posted-'+h.id+'" value="'+(h.posted||'')+'"></div><div><div class="fl">Expiry Date</div><input class="fi" type="date" id="e-expires-'+h.id+'" value="'+(h.expires||'')+'"></div></div><div class="sec">Notes</div><div class="fg full"><textarea class="fi" id="e-notes-'+h.id+'" rows="2">'+esc(h.notes)+'</textarea></div><div class="act" onclick="event.stopPropagation()"><button class="sv" onclick="saveHost('+h.id+')">Save Changes</button><button class="dl" onclick="delHost('+h.id+')">Delete</button></div><div class="ok" id="ok-'+h.id+'">Saved</div></div></div>';
+  }).join('');
+}
+function toggle(id){exp=exp===id?null:id;render();if(exp){setTimeout(function(){var el=document.getElementById('card-'+id);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});},50);}}
+function saveHost(id){var h=hosts.find(function(x){return x.id===id;});if(!h)return;h.name=document.getElementById('e-name-'+id).value;h.contact=document.getElementById('e-contact-'+id).value;h.url=document.getElementById('e-url-'+id).value;h.listing=document.getElementById('e-listing-'+id).value;h.status=document.getElementById('e-status-'+id).value;h.submitted=document.getElementById('e-submitted-'+id).value;h.posted=document.getElementById('e-posted-'+id).value;h.expires=document.getElementById('e-expires-'+id).value;h.notes=document.getElementById('e-notes-'+id).value;save();var ok=document.getElementById('ok-'+id);ok.style.display='block';setTimeout(function(){ok.style.display='none';},2000);renderStats();}
+function delHost(id){if(!confirm('Delete this host?'))return;hosts=hosts.filter(function(h){return h.id!==id;});exp=null;save();render();}
+function openModal(){document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function addHost(){var name=document.getElementById('m-name').value.trim();if(!name){alert('Host name is required.');return;}hosts.push({id:nid(),name:name,contact:document.getElementById('m-contact').value,url:document.getElementById('m-url').value,listing:document.getElementById('m-listing').value,status:document.getElementById('m-status').value,submitted:document.getElementById('m-submitted').value,posted:document.getElementById('m-posted').value,expires:document.getElementById('m-expires').value,notes:document.getElementById('m-notes').value});save();closeModal();['m-name','m-contact','m-url','m-listing','m-notes'].forEach(function(i){document.getElementById(i).value='';});['m-submitted','m-posted','m-expires'].forEach(function(i){document.getElementById(i).value='';});render();}
+render();
+</script>
+</body>
+</html>
